@@ -5,7 +5,6 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { acknowledgeCurrentInboxBadge } from "@/lib/pwa-client";
 import type { ThreadListFilterParam } from "@/lib/thread-list-contract";
 import { threadStatsOptions } from "@/lib/thread-query-options";
 import type { ThreadStats } from "@/lib/type-defs";
@@ -151,6 +150,7 @@ export const ThreadList = () => {
 
 	const statsQuery = useQuery(threadStatsOptions(trpc, "inbox"));
 	const acknowledgeInbox = async () => {
+		const { acknowledgeCurrentInboxBadge } = await import("@/lib/pwa-client");
 		await acknowledgeCurrentInboxBadge((endpoint) =>
 			trpc.push.acknowledgeInbox.mutate({ endpoint })
 		);
