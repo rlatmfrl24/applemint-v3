@@ -1,6 +1,6 @@
 import "server-only";
 
-import webPush from "web-push";
+import { sendNotification, setVapidDetails } from "web-push";
 import {
 	invalidatePushSubscriptionResultSchema,
 	type PushTestClaimResult,
@@ -18,13 +18,13 @@ import { createServiceRoleClient } from "@/utils/supabase/service-role";
 const PUSH_TEST_TIMEOUT_MS = 15_000;
 
 type EnabledWebPushConfiguration = Extract<WebPushServerConfiguration, { enabled: true }>;
-type SendNotification = typeof webPush.sendNotification;
+type SendNotification = typeof sendNotification;
 
 interface WebPushTestDependencies {
 	createClient?: () => AppSupabaseClient;
 	now?: () => Date;
 	sendNotification?: SendNotification;
-	setVapidDetails?: typeof webPush.setVapidDetails;
+	setVapidDetails?: typeof setVapidDetails;
 }
 
 async function callRpc<T>(
@@ -115,14 +115,14 @@ export async function sendWebPushTest(
 		type: "test",
 		url: "/main/setting/app",
 	});
-	(dependencies.setVapidDetails ?? webPush.setVapidDetails)(
+	(dependencies.setVapidDetails ?? setVapidDetails)(
 		configuration.subject,
 		configuration.publicKey,
 		configuration.privateKey
 	);
 
 	try {
-		await (dependencies.sendNotification ?? webPush.sendNotification)(
+		await (dependencies.sendNotification ?? sendNotification)(
 			{
 				endpoint: claim.endpoint,
 				keys: { p256dh: claim.p256dh, auth: claim.auth },

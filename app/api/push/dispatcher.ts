@@ -1,6 +1,6 @@
 import "server-only";
 
-import webPush from "web-push";
+import { sendNotification as sendWebPushNotification, setVapidDetails } from "web-push";
 import {
 	type ClaimedPushDelivery,
 	claimedPushDeliveriesSchema,
@@ -18,7 +18,7 @@ import type { AppSupabaseClient } from "@/types/supabase";
 const MAX_CONCURRENCY = 5;
 const PUSH_REQUEST_TIMEOUT_MS = 15_000;
 
-type SendNotification = typeof webPush.sendNotification;
+type SendNotification = typeof sendWebPushNotification;
 
 interface DispatcherDependencies {
 	sendNotification?: SendNotification;
@@ -216,8 +216,8 @@ export async function runWebPushDispatcher(
 	limit: number,
 	dependencies: DispatcherDependencies = {}
 ): Promise<PushDispatchResult> {
-	webPush.setVapidDetails(configuration.subject, configuration.publicKey, configuration.privateKey);
-	const sendNotification = dependencies.sendNotification ?? webPush.sendNotification;
+	setVapidDetails(configuration.subject, configuration.publicKey, configuration.privateKey);
+	const sendNotification = dependencies.sendNotification ?? sendWebPushNotification;
 	const deliveries = await callRpc(
 		supabase,
 		"claim_web_push_deliveries",
