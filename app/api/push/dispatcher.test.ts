@@ -1,13 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sendNotification as sendWebPushNotification, setVapidDetails } from "web-push";
 import type { WebPushServerConfiguration } from "@/server/push/configuration";
 
-const webPushMock = vi.hoisted(() => ({
-	setVapidDetails: vi.fn(),
-	sendNotification: vi.fn(),
-}));
-
-vi.mock("web-push", () => ({ default: webPushMock }));
+vi.mock("web-push", { spy: true });
 
 import { runWebPushDispatcher } from "./dispatcher";
 
@@ -67,22 +63,18 @@ function createClient(claims: unknown[]) {
 describe("Web Push dispatcher", () => {
 	beforeEach(() => {
 		vi.spyOn(console, "info").mockImplementation(() => undefined);
-		webPushMock.setVapidDetails.mockReset();
+		vi.mocked(setVapidDetails).mockImplementation(() => undefined);
 	});
 
 	it("claim한 delivery에 개인정보 없는 버전 payload를 발송하고 완료한다", async () => {
 		const { client, rpc } = createClient([delivery(1)]);
-		const sendNotification = vi.fn().mockResolvedValue({
+		const sendNotification = vi.mocked(sendWebPushNotification).mockResolvedValueOnce({
 			statusCode: 201,
 			headers: {},
 			body: "",
 		});
 
-		await expect(
-			runWebPushDispatcher(client, configuration, 20, {
-				sendNotification: sendNotification as never,
-			})
-		).resolves.toEqual({
+		await expect(runWebPushDispatcher(client, configuration, 20)).resolves.toEqual({
 			claimedCount: 1,
 			deliveredCount: 1,
 			retryCount: 0,
@@ -91,7 +83,12 @@ describe("Web Push dispatcher", () => {
 			skippedCount: 0,
 		});
 
-		const payload = JSON.parse(sendNotification.mock.calls[0][1]);
+		expect(setVapidDetails).toHaveBeenCalledWith(
+			configuration.subject,
+			configuration.publicKey,
+			configuration.privateKey
+		);
+		const payload = JSON.parse(String(sendNotification.mock.calls[0][1]));
 		expect(payload).toEqual({
 			v: 1,
 			type: "new-items",
