@@ -1,5 +1,5 @@
 import { createElement, type ImgHTMLAttributes } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
 import { getAllowedYouTubeThumbnailUrl } from "@/lib/media-preview";
 import type { ThreadItemType } from "@/lib/type-defs";
@@ -56,8 +56,9 @@ const baseThread: ThreadItemType = {
 	media_metadata: baseMetadata,
 };
 
-function renderThread(overrides: Partial<ThreadItemType> = {}) {
-	return renderToStaticMarkup(<ThreadCard thread={{ ...baseThread, ...overrides }} />);
+async function renderThread(overrides: Partial<ThreadItemType> = {}) {
+	const { prelude } = await prerender(<ThreadCard thread={{ ...baseThread, ...overrides }} />);
+	return new Response(prelude).text();
 }
 
 function renderMetadata(overrides: Partial<MediaMetadata>) {
@@ -65,21 +66,21 @@ function renderMetadata(overrides: Partial<MediaMetadata>) {
 }
 
 describe("YouTube thread card", () => {
-	it("ready 영상은 공식 제목, 수집 문맥, 채널, 썸네일, 길이를 표시한다", () => {
-		const markup = renderThread();
+	it("ready 영상은 공식 제목, 수집 문맥, 채널, 썸네일, 길이를 표시한다", async () => {
+		const markup = await renderThread();
 
 		expect(markup).toContain('data-testid="youtube-thread-content"');
 		expect(markup).toContain('data-media-status="ready"');
 		expect(markup).toContain("공식 영상 제목");
-		expect(markup).toContain("수집 문맥: 수집 당시 제목");
+		expect(markup.replaceAll("<!-- -->", "")).toContain("수집 문맥: 수집 당시 제목");
 		expect(markup).toContain("공식 채널");
 		expect(markup).toContain("02:05");
 		expect(markup).toContain('alt="공식 영상 제목 썸네일"');
 		expect(markup).toContain('aria-label="공식 영상 제목 YouTube에서 열기"');
 	});
 
-	it("넓은 화면은 썸네일 비중을 높이고 중복 Open 없이 URL을 정렬한다", () => {
-		const markup = renderThread();
+	it("넓은 화면은 썸네일 비중을 높이고 중복 Open 없이 URL을 정렬한다", async () => {
+		const markup = await renderThread();
 
 		expect(markup).toContain("sm:grid-cols-[minmax(14rem,17rem)_minmax(0,1fr)]");
 		expect(markup).toContain('data-testid="youtube-thread-footer"');
@@ -88,8 +89,8 @@ describe("YouTube thread card", () => {
 		expect(markup).not.toContain("mt-auto");
 	});
 
-	it("Shorts와 긴 영상 길이를 형식에 맞게 표시한다", () => {
-		const markup = renderMetadata({ media_kind: "short", duration_seconds: 7_265 });
+	it("Shorts와 긴 영상 길이를 형식에 맞게 표시한다", async () => {
+		const markup = await renderMetadata({ media_kind: "short", duration_seconds: 7_265 });
 
 		expect(markup).toContain("Shorts");
 		expect(markup).toContain("2:01:05");
@@ -98,15 +99,15 @@ describe("YouTube thread card", () => {
 	it.each([
 		["live", "LIVE"],
 		["upcoming", "예정"],
-	] as const)("%s 상태는 숫자 길이보다 상태 배지를 우선한다", (liveStatus, label) => {
-		const markup = renderMetadata({ live_status: liveStatus, duration_seconds: 125 });
+	] as const)("%s 상태는 숫자 길이보다 상태 배지를 우선한다", async (liveStatus, label) => {
+		const markup = await renderMetadata({ live_status: liveStatus, duration_seconds: 125 });
 
 		expect(markup).toContain(label);
 		expect(markup).not.toContain("02:05");
 	});
 
-	it("pending은 같은 grid의 접근 가능한 skeleton을 유지하고 중복 Open을 표시하지 않는다", () => {
-		const markup = renderMetadata({
+	it("pending은 같은 grid의 접근 가능한 skeleton을 유지하고 중복 Open을 표시하지 않는다", async () => {
+		const markup = await renderMetadata({
 			status: "pending",
 			title: null,
 			channel_title: null,
@@ -132,8 +133,8 @@ describe("YouTube thread card", () => {
 			"지원하지 않는 링크",
 			"이 YouTube URL 형식은 영상 메타데이터를 지원하지 않습니다.",
 		],
-	] as const)("%s 상태를 구분해 안내한다", (status, badge, message) => {
-		const markup = renderMetadata({
+	] as const)("%s 상태를 구분해 안내한다", async (status, badge, message) => {
+		const markup = await renderMetadata({
 			status,
 			title: null,
 			channel_title: null,
@@ -147,8 +148,8 @@ describe("YouTube thread card", () => {
 		expect(markup).toContain(message);
 	});
 
-	it("metadata가 없는 legacy row는 수집 제목과 기본 정보 상태를 사용한다", () => {
-		const markup = renderThread({ media_metadata: null });
+	it("metadata가 없는 legacy row는 수집 제목과 기본 정보 상태를 사용한다", async () => {
+		const markup = await renderThread({ media_metadata: null });
 
 		expect(markup).toContain('data-media-status="legacy"');
 		expect(markup).toContain("수집 당시 제목");
@@ -156,8 +157,8 @@ describe("YouTube thread card", () => {
 		expect(markup).toContain("아직 수집된 영상 정보가 없습니다.");
 	});
 
-	it("공식 제목과 수집 제목이 모두 없으면 결정론적인 한국어 제목을 사용한다", () => {
-		const markup = renderThread({
+	it("공식 제목과 수집 제목이 모두 없으면 결정론적인 한국어 제목을 사용한다", async () => {
+		const markup = await renderThread({
 			title: null,
 			media_metadata: { ...baseMetadata, title: null },
 		});
@@ -166,8 +167,8 @@ describe("YouTube thread card", () => {
 		expect(markup).toContain('aria-label="YouTube 영상 YouTube에서 열기"');
 	});
 
-	it("허용되지 않은 썸네일은 외부 이미지를 렌더링하지 않고 접근 가능한 fallback을 쓴다", () => {
-		const markup = renderMetadata({
+	it("허용되지 않은 썸네일은 외부 이미지를 렌더링하지 않고 접근 가능한 fallback을 쓴다", async () => {
+		const markup = await renderMetadata({
 			thumbnail_url: "https://i.ytimg.com.evil.example/thumbnail.jpg",
 		});
 
@@ -177,8 +178,8 @@ describe("YouTube thread card", () => {
 		expect(markup).toContain("썸네일 없음");
 	});
 
-	it("일반 thread는 기존 renderer와 제목, URL을 유지하고 중복 Open을 표시하지 않는다", () => {
-		const markup = renderThread({
+	it("일반 thread는 기존 renderer와 제목, URL을 유지하고 중복 Open을 표시하지 않는다", async () => {
+		const markup = await renderThread({
 			type: "normal",
 			url: "https://example.com/post",
 			title: null,
