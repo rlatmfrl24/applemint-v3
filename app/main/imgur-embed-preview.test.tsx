@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import { describe, expect, it } from "vitest";
 import { getImgurEmbedTarget } from "@/lib/imgur-embed";
 import type { ThreadItemType } from "@/lib/type-defs";
@@ -21,8 +22,9 @@ const thread: ThreadItemType = {
 };
 
 describe("Imgur embed preview", () => {
-	it("기본 카드에서 YouTube 썸네일 크기의 Imgur embed를 표시한다", () => {
-		const markup = renderToStaticMarkup(<ThreadCard thread={thread} />);
+	it("기본 카드에서 YouTube 썸네일 크기의 Imgur embed를 표시한다", async () => {
+		const { prelude } = await prerender(<ThreadCard thread={thread} />);
+		const markup = await new Response(prelude).text();
 
 		expect(markup).toContain('data-testid="imgur-thread-content"');
 		expect(markup).toContain("수집된 Imgur 링크");

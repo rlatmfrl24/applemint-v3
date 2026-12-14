@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
 import { gzipSync } from "node:zlib";
 
 const ROUTES = [
@@ -19,18 +20,15 @@ const ROUTES = [
 	},
 ];
 
-function readManifest(path) {
+function readManifest(path, route) {
 	const source = readFileSync(resolve(path), "utf8");
-	const assignment = source.lastIndexOf(" = ");
-	if (assignment === -1) {
-		throw new Error(`Client reference manifest has no assignment: ${path}`);
+	const context = {};
+	runInNewContext(source, context, { filename: path });
+	const manifest = context.__RSC_MANIFEST?.[`${route}/page`];
+	if (!manifest) {
+		throw new Error(`Client reference manifest has no entry for ${route}: ${path}`);
 	}
-	return JSON.parse(
-		source
-			.slice(assignment + 3)
-			.trim()
-			.replace(/;$/, "")
-	);
+	return manifest;
 }
 
 function collectEntryAssets(manifest) {
@@ -53,8 +51,11 @@ function gzipBytes(files) {
 
 let failed = false;
 for (const budget of ROUTES) {
-	const manifest = readManifest(budget.manifest);
+	const manifest = readManifest(budget.manifest, budget.route);
 	const assets = collectEntryAssets(manifest);
+	if (assets.length === 0) {
+		throw new Error(`Client reference manifest has no entry assets: ${budget.manifest}`);
+	}
 	const actualBytes = gzipBytes(assets);
 	const deltaPercent = ((actualBytes - budget.baselineBytes) / budget.baselineBytes) * 100;
 	const status = actualBytes <= budget.maximumBytes ? "PASS" : "FAIL";
