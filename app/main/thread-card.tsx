@@ -1,14 +1,19 @@
 "use client";
 
 import { Link2 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { getImgurEmbedTarget } from "@/lib/imgur-embed";
 import type { ThreadItemType } from "@/lib/type-defs";
-import { ImgurThreadContent } from "./imgur-embed-preview";
 import { ThreadCardTitle } from "./thread-card-title";
-import { YouTubeThreadContent } from "./youtube-thread-content";
+
+const ImgurThreadContent = lazy(() =>
+	import("./imgur-embed-preview").then((module) => ({ default: module.ImgurThreadContent }))
+);
+const YouTubeThreadContent = lazy(() =>
+	import("./youtube-thread-content").then((module) => ({ default: module.YouTubeThreadContent }))
+);
 
 function DefaultThreadContent({
 	thread,
@@ -73,6 +78,14 @@ export function ThreadCard({
 	const handleOpen = useCallback(() => {
 		window.open(thread.url, "_blank", "noopener,noreferrer");
 	}, [thread.url]);
+	const defaultContent = (
+		<DefaultThreadContent
+			thread={thread}
+			onOpen={handleOpen}
+			meta={meta}
+			showDescription={showDescription}
+		/>
+	);
 
 	return (
 		<Card
@@ -81,24 +94,21 @@ export function ThreadCard({
 			data-thread-url={thread.url}
 		>
 			<CardContent className="flex flex-col gap-3 p-3">
-				{thread.type === "youtube" ? (
-					<YouTubeThreadContent thread={thread} onOpen={handleOpen} meta={meta} />
-				) : imgurEmbedTarget ? (
-					<ImgurThreadContent
-						thread={thread}
-						onOpen={handleOpen}
-						previewOpen={isImgurPreviewExpanded}
-						onPreviewOpenChange={setIsImgurPreviewExpanded}
-						meta={meta}
-					/>
-				) : (
-					<DefaultThreadContent
-						thread={thread}
-						onOpen={handleOpen}
-						meta={meta}
-						showDescription={showDescription}
-					/>
-				)}
+				<Suspense fallback={defaultContent}>
+					{thread.type === "youtube" ? (
+						<YouTubeThreadContent thread={thread} onOpen={handleOpen} meta={meta} />
+					) : imgurEmbedTarget ? (
+						<ImgurThreadContent
+							thread={thread}
+							onOpen={handleOpen}
+							previewOpen={isImgurPreviewExpanded}
+							onPreviewOpenChange={setIsImgurPreviewExpanded}
+							meta={meta}
+						/>
+					) : (
+						defaultContent
+					)}
+				</Suspense>
 				{actions ? (
 					<div className="relative z-10 flex w-fit max-w-full flex-wrap items-center gap-1.5">
 						{actions}
