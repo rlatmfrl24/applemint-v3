@@ -1,4 +1,15 @@
 {
 	"schemaVersion": 1,
-	"entries": []
+	"entries": [
+		{
+			"manager": "pnpm.overrides",
+			"selector": "css-what@<8.1.0",
+			"version": "8.1.0",
+			"reason": "Cheerio's selector dependencies require css-what 6.x, affected by Dependabot alerts #152–154.",
+			"introducedAt": "2026-12-17",
+			"lastReviewedAt": "2026-12-17",
+			"nextReviewAt": "2027-03-01",
+			"removalCriteria": "Remove when cheerio-select and css-select resolve css-what 8.1.0 or newer without this override."
+		}
+	]
 }
