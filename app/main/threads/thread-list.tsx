@@ -17,9 +17,7 @@ import { DefaultThreadItem } from "./thread-item";
 const InboxEmptyState = lazy(() => import("./inbox-empty-state"));
 
 export type ThreadFilterSelection =
-	| { kind: "all" }
-	| { kind: "type"; type: string }
-	| { kind: "site"; siteKey: string };
+	{ kind: "all" } | { kind: "type"; type: string } | { kind: "site"; siteKey: string };
 
 const ALL_SELECTION: ThreadFilterSelection = { kind: "all" };
 

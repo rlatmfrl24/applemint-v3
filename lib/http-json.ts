@@ -1,8 +1,7 @@
 import type { z } from "zod";
 
 type ParsedJson<T> =
-	| { success: true; data: T }
-	| { success: false; reason: "malformed-json" | "invalid-payload" };
+	{ success: true; data: T } | { success: false; reason: "malformed-json" | "invalid-payload" };
 
 export async function parseJsonRequest<T>(
 	request: Request,
