@@ -1,18 +1,12 @@
 import type { CrawlItemType } from "@/lib/type-defs";
 
 type ParserWarningCode =
-	| "empty-list"
-	| "below-minimum-items"
-	| "discarded-items"
-	| "high-discard-rate";
+	"empty-list" | "below-minimum-items" | "discarded-items" | "high-discard-rate";
 
 type ParserWarningSeverity = "info" | "warning";
 
 export type ParserFailureCode =
-	| "missing-container"
-	| "invalid-payload"
-	| "unrecognized-empty-state"
-	| "all-items-invalid";
+	"missing-container" | "invalid-payload" | "unrecognized-empty-state" | "all-items-invalid";
 
 interface ParserWarning {
 	code: ParserWarningCode;

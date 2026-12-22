@@ -11,10 +11,7 @@ const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 type YouTubeUrlKind = "watch" | "short" | "live" | "embed" | "short-link" | "unsupported";
 
 type YouTubeUrlFailureReason =
-	| "not-youtube"
-	| "unsupported-url"
-	| "missing-video-id"
-	| "invalid-video-id";
+	"not-youtube" | "unsupported-url" | "missing-video-id" | "invalid-video-id";
 
 export interface NormalizedYouTubeUrl {
 	kind: YouTubeUrlKind;
