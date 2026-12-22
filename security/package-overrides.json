@@ -10,6 +10,16 @@
 			"lastReviewedAt": "2026-12-17",
 			"nextReviewAt": "2027-03-01",
 			"removalCriteria": "Remove when cheerio-select and css-select resolve css-what 8.1.0 or newer without this override."
+		},
+		{
+			"manager": "pnpm.overrides",
+			"selector": "parse5@>=7.0.0 <8.1.1",
+			"version": "8.1.1",
+			"reason": "Cheerio and its HTML adapters require parse5 7.x, affected by GHSA-wp8c-jm64-5g84.",
+			"introducedAt": "2026-12-22",
+			"lastReviewedAt": "2026-12-22",
+			"nextReviewAt": "2027-03-01",
+			"removalCriteria": "Remove when Cheerio and its adapters resolve parse5 8.1.1 or newer without this override."
 		}
 	]
 }
