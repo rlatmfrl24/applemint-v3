@@ -3,9 +3,8 @@
 import { MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from "@/components/ui/drawer";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 
 const MenuList = [
 	{
@@ -59,26 +58,22 @@ export const NavMenu = () => {
 	);
 };
 
+const MobileDrawer = lazy(() => import("./mobile-drawer"));
+
 export const MainDrawer = () => {
+	const [mobile, setMobile] = useState(false);
+	useEffect(() => {
+		const query = window.matchMedia("(width < 48rem)");
+		const update = () => setMobile(query.matches);
+		update();
+		query.addEventListener("change", update);
+		return () => query.removeEventListener("change", update);
+	}, []);
+	const placeholder = <MenuIcon aria-hidden="true" className="md:hidden" />;
+	if (!mobile) return placeholder;
 	return (
-		<Drawer setBackgroundColorOnScale={false}>
-			<DrawerTrigger asChild>
-				<MenuIcon className="cursor-pointer md:hidden" />
-			</DrawerTrigger>
-			<DrawerContent>
-				<div className="container mx-auto flex w-full flex-col gap-2 p-4">
-					{MenuList.map((item) => (
-						<DrawerClose asChild key={item.href}>
-							<Link
-								className={buttonVariants({ variant: "ghost", className: "text-xl" })}
-								href={item.href}
-							>
-								{item.name}
-							</Link>
-						</DrawerClose>
-					))}
-				</div>
-			</DrawerContent>
-		</Drawer>
+		<Suspense fallback={placeholder}>
+			<MobileDrawer items={MenuList} />
+		</Suspense>
 	);
 };
