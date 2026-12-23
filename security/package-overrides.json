@@ -13,6 +13,16 @@
 		},
 		{
 			"manager": "pnpm.overrides",
+			"selector": "domutils@>=3.0.0 <4.1.0",
+			"version": "4.1.0",
+			"reason": "Cheerio 1.2.0 and its selector and parser dependencies require domutils 3.x, affected by Dependabot #156 and five related advisories. The pnpm patch re-exports domhandler.isTag for cheerio-select 2 and css-select 5.",
+			"introducedAt": "2026-12-23",
+			"lastReviewedAt": "2026-12-23",
+			"nextReviewAt": "2027-03-01",
+			"removalCriteria": "Remove the patch when selectors no longer need domutils.isTag and remove the override when Cheerio and its dependencies resolve domutils 4.1.0 or newer on their own."
+		},
+		{
+			"manager": "pnpm.overrides",
 			"selector": "parse5@>=7.0.0 <8.1.1",
 			"version": "8.1.1",
 			"reason": "Cheerio and its HTML adapters require parse5 7.x, affected by GHSA-wp8c-jm64-5g84.",
